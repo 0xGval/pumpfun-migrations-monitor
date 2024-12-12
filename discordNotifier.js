@@ -1,0 +1,86 @@
+import { WebhookClient, EmbedBuilder } from 'discord.js';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+class DiscordNotifier {
+    constructor() {
+        if (!process.env.DISCORD_WEBHOOK_URL) {
+            throw new Error('DISCORD_WEBHOOK_URL not configured');
+        }
+        this.webhook = new WebhookClient({ url: process.env.DISCORD_WEBHOOK_URL });
+    }
+
+    async sendTokenNotification(processedData) {
+        try {
+            console.log('\n🔨 Building Discord embed...');
+            const { tokenInfo, mintAddress, holders } = processedData;
+            
+            const embed = new EmbedBuilder()
+                .setColor(0x0099FF)
+                .setTitle(`${tokenInfo.name} (${tokenInfo.symbol.trim()}) migration started!`)
+                .setThumbnail(tokenInfo.image)
+                
+                // Token Address
+                .addFields({
+                    name: 'Token',
+                    value: `\`${mintAddress}\`\ncapump`,
+                    inline: false
+                })
+                
+                // Token Details
+                .addFields({
+                    name: '📊 Token Details',
+                    value: [
+                        `Deployer: \`${tokenInfo.creator.slice(0, 4)}...${tokenInfo.creator.slice(-4)}\``,
+                        `Created on: ${tokenInfo.createdOn}`,
+                        `Market Cap: $${tokenInfo.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}`
+                    ].join('\n'),
+                    inline: false
+                });
+
+            // Add Top Holders (individual fields for each)
+            const relevantHolders = holders; // Already filtered in processHoldersInChunks
+            for (let i = 0; i < relevantHolders.length; i++) {
+                const holder = relevantHolders[i];
+                const significantTokens = holder.significantHoldings
+                    .filter(h => h.valueUsd > 30000) // Double-check the threshold
+                    .map(h => `${h.symbol}($${(h.valueUsd/1000).toFixed(1)}k)`)
+                    .join(', ');
+
+                const holderPosition = `#${i + 1} ${holder.wallet.slice(0, 4)}...${holder.wallet.slice(-4)} | ${holder.percentage}%`;
+                const holderValue = `💰 $${(holder.valueUsd/1000).toFixed(1)}k (${holder.totalSOL?.toFixed(2) || '0.00'} SOL)`;
+                
+                embed.addFields({
+                    name: holderPosition,
+                    value: `${holderValue}${significantTokens ? `\n📈 ${significantTokens}` : ''}`,
+                    inline: false
+                });
+            }
+            
+            // Links Section
+            embed.addFields({
+                name: '🔗 Links',
+                value: [
+                    tokenInfo.social.twitter ? `[Twitter](${tokenInfo.social.twitter})` : null,
+                    tokenInfo.social.telegram ? `[Telegram](${tokenInfo.social.telegram})` : null,
+                    tokenInfo.social.website ? `[Website](${tokenInfo.social.website})` : null
+                ].filter(Boolean).join(' | ') || 'No links available',
+                inline: false
+            });
+
+            console.log('📤 Sending to Discord webhook...');
+            await this.webhook.send({
+                embeds: [embed]
+            });
+            
+            console.log('✅ Discord notification sent');
+            return true;
+        } catch (error) {
+            console.error('❌ Error sending Discord notification:', error);
+            throw error; // Re-throw to be caught by processEvent
+        }
+    }
+}
+
+export default DiscordNotifier; 
