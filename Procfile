@@ -1,1 +1,1 @@
-worker: node listen.js 
+worker: npm start 
