@@ -32,9 +32,6 @@ class BasicWallet {
 
 class EventLogger {
     constructor() {
-        this.logDir = './logs';
-        this.eventsFile = path.join(this.logDir, 'events.json');
-        this.statsFile = path.join(this.logDir, 'stats.json');
         this.tokenProcessor = new TokenProcessor();
         this.stats = {
             startTime: new Date().toISOString(),
@@ -46,26 +43,9 @@ class EventLogger {
         };
     }
 
-    async init() {
-        try {
-            await fs.mkdir(this.logDir, { recursive: true });
-        } catch (error) {
-            console.error('Error creating log directory:', error);
-        }
-    }
-
     async logEvent(event, slot, signature) {
         const timestamp = new Date().toISOString();
-        const eventData = {
-            timestamp,
-            event,
-            slot,
-            signature,
-            user: event.user?.toString(),
-            mint: event.mint?.toString(),
-            blockTime: event.blockTime
-        };
-
+        
         // Update stats
         this.stats.totalEvents++;
         this.stats.lastEventTime = timestamp;
@@ -73,7 +53,7 @@ class EventLogger {
             this.stats.uniqueMints.add(event.mint.toString());
         }
 
-        // Process event in background
+        // Process event
         this.tokenProcessor.processEvent(event, slot, signature)
             .then(processed => {
                 if (processed) this.stats.processedEvents++;
@@ -84,8 +64,7 @@ class EventLogger {
                 this.stats.failedProcessing++;
             });
 
-        // Clean console output
-        console.clear();
+        // Console output
         console.log('\nNew COMPLETE Event Detected>');
         console.log('');
         console.log(`Block: ${slot}`);
@@ -93,36 +72,6 @@ class EventLogger {
         console.log(`Mint:  ${event.mint?.toString()}`);
         console.log(`Time:  ${new Date().toLocaleTimeString()}`);
         console.log('');
-
-        // Save to file
-        try {
-            await fs.appendFile(
-                this.eventsFile,
-                JSON.stringify(eventData) + '\n'
-            );
-            await this.saveStats();
-        } catch (error) {
-            console.error('Error saving event:', error);
-        }
-    }
-
-    async saveStats() {
-        const statsData = {
-            ...this.stats,
-            uniqueMints: Array.from(this.stats.uniqueMints),
-            runningTime: this.getRunningTime(),
-            eventsPerHour: this.calculateEventsPerHour(),
-            processingSuccess: (this.stats.processedEvents / (this.stats.processedEvents + this.stats.failedProcessing) * 100).toFixed(2) + '%'
-        };
-
-        try {
-            await fs.writeFile(
-                this.statsFile,
-                JSON.stringify(statsData, null, 2)
-            );
-        } catch (error) {
-            console.error('Error saving stats:', error);
-        }
     }
 
     getRunningTime() {
@@ -190,7 +139,6 @@ const setupEventListeners = async (sdk, logger) => {
 
 const main = async () => {
     const logger = new EventLogger();
-    await logger.init();
 
     try {
         if (!process.env.HELIUS_RPC_URL) {

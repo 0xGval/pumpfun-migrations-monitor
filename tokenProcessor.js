@@ -1,7 +1,5 @@
 // File: tokenProcessor.js
 import fetch from 'node-fetch';
-import fs from 'fs/promises';
-import path from 'path';
 import axios from 'axios';
 import DiscordNotifier from './discordNotifier.js';
 
@@ -12,16 +10,7 @@ class TokenProcessor {
         }
         
         this.solanaTrackerApiKey = process.env.SOLANATRACKER_API_KEY;
-        this.processedDir = './processed';
         this.discordNotifier = new DiscordNotifier();
-    }
-
-    async initStorage() {
-        try {
-            await fs.mkdir(this.processedDir, { recursive: true });
-        } catch (error) {
-            console.error('Error creating processed directory:', error);
-        }
     }
 
     async getTokenInfo(mintAddress) {
@@ -228,12 +217,6 @@ class TokenProcessor {
                 holders: holders || [],
                 event
             };
-
-            console.log('\n💾 Saving processed data to file...');
-            await fs.writeFile(
-                path.join(this.processedDir, `${mintAddress}_${slot}.json`),
-                JSON.stringify(processedData, null, 2)
-            );
             
             console.log('\n📨 Sending Discord notification...');
             const embed = await this.discordNotifier.sendTokenNotification(processedData);
