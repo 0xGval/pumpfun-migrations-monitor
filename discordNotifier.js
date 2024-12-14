@@ -28,11 +28,11 @@ class DiscordNotifier {
                     inline: false
                 })
                 
-                // Token Details - with backticks for each field
+                // Token Details - with backticks and clickable creator address
                 .addFields({
                     name: '📊 Token Details',
                     value: [
-                        `Deployer: \`${tokenInfo.creator.slice(0, 4)}...${tokenInfo.creator.slice(-4)}\``,
+                        `Deployer: \`${tokenInfo.creator.slice(0, 4)}...${tokenInfo.creator.slice(-4)}\` ([View](https://solscan.io/account/${tokenInfo.creator}))`,
                         `Created on: \`${tokenInfo.createdOn}\``,
                         `Market Cap: \`$${tokenInfo.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``
                     ].join('\n'),
@@ -66,12 +66,12 @@ class DiscordNotifier {
                 const holder = relevantHolders[i];
                 const significantTokens = holder.significantHoldings
                     .filter(h => h.valueUsd > 30000)
-                    .map(h => `${h.symbol}($${(h.valueUsd/1000).toFixed(1)}k)`)
+                    .map(h => `\`${h.symbol}\`($${(h.valueUsd/1000).toFixed(1)}k)`)
                     .join(', ');
 
-                if (significantTokens) { // Only add holder if they have significant tokens
-                    const holderPosition = `#${i + 1} ${holder.wallet.slice(0, 4)}...${holder.wallet.slice(-4)} | ${holder.percentage}%`;
-                    const holderValue = `💰 $${(holder.valueUsd/1000).toFixed(1)}k (${holder.totalSOL?.toFixed(2) || '0.00'} SOL)`;
+                if (significantTokens) {
+                    const holderPosition = `#${i + 1} \`${holder.wallet.slice(0, 4)}...${holder.wallet.slice(-4)}\` | \`${holder.percentage}%\``;
+                    const holderValue = `💰 \`$${(holder.valueUsd/1000).toFixed(1)}k\` (\`${holder.totalSOL?.toFixed(2) || '0.00'} SOL\`)`;
                     
                     embed.addFields({
                         name: holderPosition,
