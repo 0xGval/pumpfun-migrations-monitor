@@ -39,6 +39,24 @@ class DiscordNotifier {
                     inline: false
                 });
 
+            // Add Creator History section if available
+            if (processedData.creatorStats) {
+                embed.addFields({
+                    name: "👑 Creator History",
+                    value: [
+                        `Total Tokens Created: \`${processedData.creatorStats.totalCoins}\``,
+                        `Best Performing: \`${processedData.creatorStats.highestMarketCap.name} (${processedData.creatorStats.highestMarketCap.symbol})\``,
+                        `Highest MC: \`$${processedData.creatorStats.highestMarketCap.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``,
+                        '',
+                        '📅 Recent Tokens:',
+                        ...processedData.creatorStats.recentCoins.map(coin => 
+                            `• ${coin.name} (${coin.symbol}) - MC: \`$${coin.market_cap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``
+                        )
+                    ].join('\n'),
+                    inline: false
+                });
+            }
+
             // Add Top Holders (only those with significant holdings)
             const relevantHolders = holders.filter(holder => 
                 holder.significantHoldings.some(h => h.valueUsd > 30000)

@@ -201,12 +201,12 @@ class TokenProcessor {
                 this.processHoldersInChunks(mintAddress)
             ]);
 
-            console.log('\n📊 Token Info:', tokenInfo ? 'Fetched successfully' : 'Failed to fetch');
-            console.log('👥 Holders processed:', holders.length);
-
             if (!tokenInfo) {
                 throw new Error('Failed to fetch token info');
             }
+
+            // Fetch creator stats
+            const creatorStats = await this.getCreatorStats(tokenInfo.creator);
 
             const processedData = {
                 timestamp: new Date().toISOString(),
@@ -215,6 +215,7 @@ class TokenProcessor {
                 mintAddress,
                 tokenInfo,
                 holders: holders || [],
+                creatorStats, // Add creator stats to processed data
                 event
             };
             
@@ -223,9 +224,48 @@ class TokenProcessor {
             console.log('✅ Discord notification sent successfully');
             
             return processedData;
-
         } catch (error) {
             console.error('❌ Error in processEvent:', error);
+            return null;
+        }
+    }
+
+    async getCreatorStats(creatorAddress) {
+        try {
+            console.log(`\n📊 Fetching creator stats for: ${creatorAddress}`);
+            const response = await fetch(
+                `https://frontend-api.pump.fun/coins/user-created-coins/${creatorAddress}?offset=0&limit=100&includeNsfw=false`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`API response error: ${response.statusText}`);
+            }
+
+            const coins = await response.json();
+            
+            // Calculate stats
+            const totalCoins = coins.length;
+            const highestMarketCap = coins.reduce((max, coin) => {
+                return coin.market_cap > max.marketCap ? {
+                    marketCap: coin.market_cap,
+                    name: coin.name,
+                    symbol: coin.symbol
+                } : max;
+            }, { marketCap: 0, name: 'None', symbol: 'None' });
+
+            return {
+                totalCoins,
+                highestMarketCap,
+                recentCoins: coins.slice(0, 3) // Get 3 most recent coins
+            };
+        } catch (error) {
+            console.error('Error fetching creator stats:', error);
             return null;
         }
     }
