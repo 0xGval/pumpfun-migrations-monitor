@@ -21,41 +21,46 @@ class DiscordNotifier {
                 .setTitle(`${tokenInfo.name} (${tokenInfo.symbol.trim()}) migration started!`)
                 .setThumbnail(tokenInfo.image)
                 
-                // Token Address
+                // Token Address - with code block
                 .addFields({
                     name: 'Token',
-                    value: `\`${mintAddress}\`\ncapump`,
+                    value: `\`\`\`${mintAddress}\`\`\``, // Using triple backticks for code block
                     inline: false
                 })
                 
-                // Token Details
+                // Token Details - with backticks for each field
                 .addFields({
                     name: '📊 Token Details',
                     value: [
                         `Deployer: \`${tokenInfo.creator.slice(0, 4)}...${tokenInfo.creator.slice(-4)}\``,
-                        `Created on: ${tokenInfo.createdOn}`,
-                        `Market Cap: $${tokenInfo.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}`
+                        `Created on: \`${tokenInfo.createdOn}\``,
+                        `Market Cap: \`$${tokenInfo.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``
                     ].join('\n'),
                     inline: false
                 });
 
-            // Add Top Holders (individual fields for each)
-            const relevantHolders = holders; // Already filtered in processHoldersInChunks
+            // Add Top Holders (only those with significant holdings)
+            const relevantHolders = holders.filter(holder => 
+                holder.significantHoldings.some(h => h.valueUsd > 30000)
+            );
+
             for (let i = 0; i < relevantHolders.length; i++) {
                 const holder = relevantHolders[i];
                 const significantTokens = holder.significantHoldings
-                    .filter(h => h.valueUsd > 30000) // Double-check the threshold
+                    .filter(h => h.valueUsd > 30000)
                     .map(h => `${h.symbol}($${(h.valueUsd/1000).toFixed(1)}k)`)
                     .join(', ');
 
-                const holderPosition = `#${i + 1} ${holder.wallet.slice(0, 4)}...${holder.wallet.slice(-4)} | ${holder.percentage}%`;
-                const holderValue = `💰 $${(holder.valueUsd/1000).toFixed(1)}k (${holder.totalSOL?.toFixed(2) || '0.00'} SOL)`;
-                
-                embed.addFields({
-                    name: holderPosition,
-                    value: `${holderValue}${significantTokens ? `\n📈 ${significantTokens}` : ''}`,
-                    inline: false
-                });
+                if (significantTokens) { // Only add holder if they have significant tokens
+                    const holderPosition = `#${i + 1} ${holder.wallet.slice(0, 4)}...${holder.wallet.slice(-4)} | ${holder.percentage}%`;
+                    const holderValue = `💰 $${(holder.valueUsd/1000).toFixed(1)}k (${holder.totalSOL?.toFixed(2) || '0.00'} SOL)`;
+                    
+                    embed.addFields({
+                        name: holderPosition,
+                        value: `${holderValue}\n📈 ${significantTokens}`,
+                        inline: false
+                    });
+                }
             }
             
             // Links Section
@@ -78,7 +83,7 @@ class DiscordNotifier {
             return true;
         } catch (error) {
             console.error('❌ Error sending Discord notification:', error);
-            throw error; // Re-throw to be caught by processEvent
+            throw error;
         }
     }
 }
