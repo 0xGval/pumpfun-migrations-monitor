@@ -63,6 +63,18 @@ class DiscordNotifier {
                 }
             }
             
+            // Quick Links Section
+            embed.addFields({
+                name: '🔍 Quick Links',
+                value: [
+                    `[PF](https://pump.fun/coin/${mintAddress})`,
+                    `[PHO](https://photon-sol.tinyastro.io/en/lp/${mintAddress})`,
+                    `[BULL](https://bullx.io/terminal?chainId=1399811149&address=${mintAddress})`,
+                    `[BMAP](https://app.bubblemaps.io/sol/token/${mintAddress})`
+                ].join(' | '),
+                inline: false
+            });
+
             // Links Section
             embed.addFields({
                 name: '🔗 Links',
