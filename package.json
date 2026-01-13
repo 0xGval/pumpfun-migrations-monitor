@@ -5,7 +5,9 @@
   "main": "listen.js",
   "type": "module",
   "scripts": {
-    "dev": "nodemon listen.js"
+    "dev": "nodemon listen.js",
+    "dev:ws": "nodemon listenWs.js",
+    "start:ws": "node listenWs.js"
   },
   "engines": {
     "node": "18.x"
@@ -14,10 +16,12 @@
     "@coral-xyz/anchor": "^0.28.0",
     "@solana/web3.js": "^1.87.6",
     "axios": "^1.6.2",
+    "bs58": "^6.0.0",
     "discord.js": "^14.14.1",
     "dotenv": "^16.3.1",
     "node-fetch": "^3.3.2",
-    "pumpdotfun-sdk": "^1.0.0"
+    "pumpdotfun-sdk": "^1.0.0",
+    "ws": "^8.19.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"

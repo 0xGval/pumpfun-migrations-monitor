@@ -33,6 +33,7 @@ class DiscordNotifier {
                     name: '📊 Token Details',
                     value: [
                         `Deployer: \`${tokenInfo.creator.slice(0, 4)}...${tokenInfo.creator.slice(-4)}\` ([View](https://solscan.io/account/${tokenInfo.creator}))`,
+                        `Deployer Balance: \`${processedData.creatorBalance !== null ? processedData.creatorBalance.toFixed(2) : 'N/A'} SOL\``,
                         `Created on: \`${tokenInfo.createdOn}\``,
                         `Market Cap: \`$${tokenInfo.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``
                     ].join('\n'),
@@ -41,26 +42,54 @@ class DiscordNotifier {
 
             // Add Creator History section if available
             if (processedData.creatorStats) {
-                embed.addFields({
-                    name: "👑 Creator History",
-                    value: [
-                        `Total Tokens Created: \`${processedData.creatorStats.totalCoins}\``,
+                // Filter out the current token from recent coins
+                const otherCoins = processedData.creatorStats.recentCoins.filter(
+                    coin => coin.mint !== mintAddress
+                );
+
+                // Check if dev has created more than just this token
+                const hasOtherTokens = otherCoins.length > 0;
+
+                const historyLines = [
+                    `Total Tokens Created: \`${processedData.creatorStats.totalCoins}\``
+                ];
+
+                // Only show best performing if there are OTHER tokens (otherwise it's this same token)
+                if (hasOtherTokens && processedData.creatorStats.highestMarketCap.marketCap > 0) {
+                    historyLines.push(
                         `Best Performing: \`${processedData.creatorStats.highestMarketCap.name} (${processedData.creatorStats.highestMarketCap.symbol})\``,
-                        `Highest MC: \`$${processedData.creatorStats.highestMarketCap.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``,
+                        `Highest MC: \`$${processedData.creatorStats.highestMarketCap.marketCap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``
+                    );
+
+                    historyLines.push(
                         '',
-                        '📅 Recent Tokens:',
-                        ...processedData.creatorStats.recentCoins.map(coin => 
+                        '📅 Previous Tokens:',
+                        ...otherCoins.slice(0, 3).map(coin =>
                             `• ${coin.name} (${coin.symbol}) - MC: \`$${coin.market_cap.toLocaleString('en-US', {maximumFractionDigits: 2})}\``
                         )
-                    ].join('\n'),
+                    );
+                }
+
+                embed.addFields({
+                    name: "👑 Creator History",
+                    value: historyLines.join('\n'),
                     inline: false
                 });
             }
 
             // Add Top Holders (only those with significant holdings)
-            const relevantHolders = holders.filter(holder => 
+            const relevantHolders = holders.filter(holder =>
                 holder.significantHoldings.some(h => h.valueUsd > 30000)
             );
+
+            // Add section title if there are relevant holders
+            if (relevantHolders.length > 0) {
+                embed.addFields({
+                    name: '👥 Top Holders',
+                    value: '\u200b',
+                    inline: false
+                });
+            }
 
             for (let i = 0; i < relevantHolders.length; i++) {
                 const holder = relevantHolders[i];
@@ -71,7 +100,7 @@ class DiscordNotifier {
 
                 if (significantTokens) {
                     const holderPosition = `#${i + 1} \`${holder.wallet.slice(0, 4)}...${holder.wallet.slice(-4)}\` | \`${holder.percentage}%\``;
-                    const holderValue = `💰 \`$${(holder.valueUsd/1000).toFixed(1)}k\` (\`${holder.totalSOL?.toFixed(2) || '0.00'} SOL\`)`;
+                    const holderValue = `💰 \`${holder.totalSOL?.toFixed(2) || '0.00'} SOL\``;
                     
                     embed.addFields({
                         name: holderPosition,
@@ -82,14 +111,16 @@ class DiscordNotifier {
             }
             
             // Quick Links Section
+            const poolAddress = tokenInfo.pumpSwapPool || tokenInfo.raydiumPool;
+            const quickLinks = [
+                `[PF](https://pump.fun/coin/${mintAddress})`,
+                poolAddress ? `[AXIOM](https://axiom.trade/meme/${poolAddress}?chain=sol)` : null,
+                `[BMAP](https://app.bubblemaps.io/sol/token/${mintAddress})`
+            ].filter(Boolean);
+
             embed.addFields({
                 name: '🔍 Quick Links',
-                value: [
-                    `[PF](https://pump.fun/coin/${mintAddress})`,
-                    `[PHO](https://photon-sol.tinyastro.io/en/lp/${mintAddress})`,
-                    `[BULL](https://bullx.io/terminal?chainId=1399811149&address=${mintAddress})`,
-                    `[BMAP](https://app.bubblemaps.io/sol/token/${mintAddress})`
-                ].join(' | '),
+                value: quickLinks.join(' | '),
                 inline: false
             });
 
