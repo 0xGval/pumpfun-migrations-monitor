@@ -21,8 +21,8 @@ A real-time monitoring system for Solana's Pump.fun platform that tracks token m
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/pfgrads.git
-cd pfgrads
+git clone https://github.com/0xGval/pumpfun-migrations-monitor.git
+cd pumpfun-migrations-monitor
 ```
 
 2. Install dependencies:
@@ -63,7 +63,7 @@ npm run start:ws
 ## Project Structure
 
 ```
-pfgrads/
+pumpfun-migrations-monitor/
 ├── listenWs.js          # WebSocket-based event listener (primary)
 ├── listen.js            # RPC-based event listener (alternative)
 ├── tokenProcessor.js    # Token data processing and API calls
